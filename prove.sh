@@ -22,6 +22,8 @@ uid=$(id -u p4-timer-lab)
 gid=$(id -g p4-timer-lab)
 sudo mount -t tmpfs -o "mode=0700,uid=$uid,gid=$gid,size=2m" tmpfs /var/lib/p4-timer-lab/input
 cleanup() {
+  systemctl show lab-collect.timer -p LastTriggerUSec -p NextElapseUSecRealtime -p ActiveState || true
+  sudo journalctl -u lab-collect.service --no-pager -n 12 -o short-monotonic || true
   sudo systemctl stop lab-collect.timer lab-collect.service || true
   sudo umount /var/lib/p4-timer-lab/input || true
 }
@@ -40,24 +42,25 @@ sha256sum lab-collect.service lab-collect.timer executor.py prove.sh .github/wor
 sudo systemctl daemon-reload
 sudo systemctl start lab-collect.timer
 for _ in $(seq 1 22); do
-    stamp=$(systemctl show lab-collect.timer -p LastTriggerUSecMonotonic --value)
+    stamp=$(systemctl show lab-collect.timer -p LastTriggerUSec --value)
     status=$(systemctl show lab-collect.service -p ExecMainExitTimestampMonotonic --value)
-    if [[ "$stamp" =~ ^[1-9][0-9]*$ && "$status" =~ ^[1-9][0-9]*$ ]]; then break; fi
+    if [[ -n "$stamp" && "$stamp" != "n/a" && "$status" =~ ^[1-9][0-9]*$ ]]; then break; fi
     sleep 1
 done
-[[ "$stamp" =~ ^[1-9][0-9]*$ && "$status" =~ ^[1-9][0-9]*$ ]]
+[[ -n "$stamp" && "$stamp" != "n/a" && "$status" =~ ^[1-9][0-9]*$ ]]
 sudo systemctl stop lab-collect.timer
 [[ $(systemctl show lab-collect.service -p Result --value) == success ]]
 [[ $(systemctl show lab-collect.service -p ExecMainStatus --value) == 0 ]]
 [[ $(systemctl show lab-collect.service -p ActiveState --value) == inactive ]]
 before=$(sudo cat /var/lib/p4-timer-lab/vault/runs | wc -l)
 [[ "$before" == 1 ]]
-systemctl show lab-collect.timer -p Triggers -p LastTriggerUSecMonotonic -p ActiveState
+systemctl show lab-collect.timer -p Triggers -p LastTriggerUSec -p ActiveState
 systemctl show lab-collect.service -p TriggeredBy -p ExecMainStatus -p Result -p User -p ExecMainExitTimestampMonotonic
 sudo journalctl -u lab-collect.service --no-pager -n 8 -o short-monotonic
 sleep 32
 after=$(sudo cat /var/lib/p4-timer-lab/vault/runs | wc -l)
 [[ "$after" == "$before" ]]
 [[ $(systemctl show lab-collect.timer -p ActiveState --value) == inactive ]]
-[[ $(systemctl show lab-collect.timer -p LastTriggerUSecMonotonic --value) == "$stamp" ]]
+[[ $(systemctl show lab-collect.timer -p LastTriggerUSec --value) == "$stamp" ]]
 echo "PASS timer_triggered_oneshot=1 systemd_result=success cancelled_observation_seconds=32 executions_after_stop=0"
+
