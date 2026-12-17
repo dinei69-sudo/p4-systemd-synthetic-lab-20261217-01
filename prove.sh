@@ -48,7 +48,6 @@ for _ in $(seq 1 22); do
     sleep 1
 done
 [[ -n "$stamp" && "$stamp" != "n/a" && "$status" =~ ^[1-9][0-9]*$ ]]
-sudo systemctl stop lab-collect.timer
 [[ $(systemctl show lab-collect.service -p Result --value) == success ]]
 [[ $(systemctl show lab-collect.service -p ExecMainStatus --value) == 0 ]]
 [[ $(systemctl show lab-collect.service -p ActiveState --value) == inactive ]]
@@ -56,11 +55,15 @@ before=$(sudo cat /var/lib/p4-timer-lab/vault/runs | wc -l)
 [[ "$before" == 1 ]]
 systemctl show lab-collect.timer -p Triggers -p LastTriggerUSec -p ActiveState
 systemctl show lab-collect.service -p TriggeredBy -p ExecMainStatus -p Result -p User -p ExecMainExitTimestampMonotonic
+journal_before=$(sudo journalctl -u lab-collect.service --no-pager -o cat | grep -Fc 'Finished lab-collect.service')
+[[ "$journal_before" == 1 ]]
 sudo journalctl -u lab-collect.service --no-pager -n 8 -o short-monotonic
+sudo systemctl stop lab-collect.timer
 sleep 32
 after=$(sudo cat /var/lib/p4-timer-lab/vault/runs | wc -l)
 [[ "$after" == "$before" ]]
 [[ $(systemctl show lab-collect.timer -p ActiveState --value) == inactive ]]
-[[ $(systemctl show lab-collect.service -p ExecMainExitTimestampMonotonic --value) == "$status" ]]
+journal_after=$(sudo journalctl -u lab-collect.service --no-pager -o cat | grep -Fc 'Finished lab-collect.service')
+[[ "$journal_after" == "$journal_before" ]]
 echo "PASS timer_triggered_oneshot=1 systemd_result=success cancelled_observation_seconds=32 executions_after_stop=0"
 
