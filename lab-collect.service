@@ -1,0 +1,21 @@
+[Unit]
+Description=Synthetic app and API oneshot
+ConditionPathExists=/etc/p4-timer-lab/enabled
+RequiresMountsFor=/var/lib/p4-timer-lab/input /var/lib/p4-timer-lab/vault
+
+[Service]
+Type=oneshot
+User=p4-timer-lab
+Group=p4-timer-lab
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/p4-timer-lab/executor.py
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/p4-timer-lab/input /var/lib/p4-timer-lab/vault /var/lib/p4-timer-lab/public
+ReadOnlyPaths=/var/lib/p4-timer-lab/rotation /etc/p4-timer-lab
+InaccessiblePaths=-/var/lib/p4-timer-lab-custody -/var/lib/p4-timer-lab-anchor
+RestrictAddressFamilies=AF_UNIX

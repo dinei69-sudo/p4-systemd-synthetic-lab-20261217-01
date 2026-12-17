@@ -1,0 +1,12 @@
+[Unit]
+Description=Synthetic daily collection after closed rotation
+ConditionPathExists=/etc/p4-timer-lab/enabled
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1min
+Unit=lab-collect.service
+
+[Install]
+WantedBy=timers.target
