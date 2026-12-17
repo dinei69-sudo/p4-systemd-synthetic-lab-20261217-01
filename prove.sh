@@ -61,6 +61,6 @@ sleep 32
 after=$(sudo cat /var/lib/p4-timer-lab/vault/runs | wc -l)
 [[ "$after" == "$before" ]]
 [[ $(systemctl show lab-collect.timer -p ActiveState --value) == inactive ]]
-[[ $(systemctl show lab-collect.timer -p LastTriggerUSec --value) == "$stamp" ]]
+[[ $(systemctl show lab-collect.service -p ExecMainExitTimestampMonotonic --value) == "$status" ]]
 echo "PASS timer_triggered_oneshot=1 systemd_result=success cancelled_observation_seconds=32 executions_after_stop=0"
 
